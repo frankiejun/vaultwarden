@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Wrangler local state (local D1 database, KV, R2) and build output
+.wrangler/
+dist/
+
+# The official Web Vault build, synced with scripts/sync-web-vault.sh (96 MB,
+# not source). A deploy without it fails with "assets.directory does not exist".
+web-vault/
+
+# Test bundle produced by npm test
+.test-build/
+
+# Local secrets for wrangler dev (never commit)
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+
+# OS / editor
+.DS_Store
+*.log

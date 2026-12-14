@@ -1,0 +1,30 @@
+{
+  "name": "vaultwarden-cf",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:init": "wrangler d1 migrations apply vaultwarden-db",
+    "db:generate": "drizzle-kit generate",
+    "db:studio": "drizzle-kit studio",
+    "test:bundle": "node tests/build.mjs",
+    "test": "npm run test:bundle && node --test tests/*.test.mjs",
+    "build:web-css": "node scripts/build-web-css.mjs",
+    "sync-web-vault": "bash scripts/sync-web-vault.sh"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.4",
+    "hono": "4.13.16",
+    "jose": "^5.4.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261202.1",
+    "drizzle-kit": "0.31.11",
+    "miniflare": "5.20261201.0-beta",
+    "sass": "^1.109.0",
+    "typescript": "^5.5.0",
+    "wrangler": "4.171.0"
+  }
+}
