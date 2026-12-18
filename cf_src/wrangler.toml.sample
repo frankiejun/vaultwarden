@@ -1,0 +1,102 @@
+# Copy this file to wrangler.toml and replace every placeholder with values
+# from your own Cloudflare account. wrangler.toml is ignored by git.
+
+name = "vaultwarden"
+main = "src/index.ts"
+compatibility_date = "2026-06-02"
+compatibility_flags = ["nodejs_compat"]
+
+# The generated stylesheet is a Text module. Wrangler's defaults already cover
+# .sql; .css is not among them, so it is declared here. (The test build uses
+# esbuild's text loader for both.)
+[[rules]]
+type = "Text"
+globs = ["**/*.css"]
+fallthrough = true
+
+# The official Web Vault, served as static assets from ./web-vault (synced by
+# scripts/sync-web-vault.sh, not committed). run_worker_first sends every request
+# to the Worker, which adds the CSP/cache headers upstream's fairing sets and
+# serves `/`, `/css/vaultwarden.css` and `/app-id.json` itself.
+[assets]
+directory = "./web-vault"
+binding = "ASSETS"
+run_worker_first = true
+not_found_handling = "404-page"
+
+[vars]
+# Public URL of the deployment, without a trailing slash.
+DOMAIN = "https://vault.example.com"
+# Must use a domain verified by your mail provider (for example Resend).
+MAIL_FROM = "Vaultwarden <noreply@example.com>"
+
+[[ratelimits]]
+name = "LOGIN_RATE_LIMITER"
+# Pick unique IDs for this Worker (digits only).
+namespace_id = "REPLACE_WITH_LOGIN_RATE_LIMIT_ID"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60
+
+[[ratelimits]]
+name = "UNAUTHENTICATED_RATE_LIMITER"
+namespace_id = "REPLACE_WITH_UNAUTHENTICATED_RATE_LIMIT_ID"
+
+  [ratelimits.simple]
+  limit = 50
+  period = 60
+
+[[ratelimits]]
+name = "ADMIN_RATE_LIMITER"
+namespace_id = "REPLACE_WITH_ADMIN_RATE_LIMIT_ID"
+
+  # Native bindings only support 10s or 60s periods, so the old 3 requests
+  # per 300 seconds cannot be expressed. One per minute locked an
+  # administrator out after a single mistyped token, so the allowance is ten
+  # per minute: still far too few to guess a long token by brute force.
+  [ratelimits.simple]
+  limit = 10
+  period = 60
+
+[[d1_databases]]
+binding = "DB"
+# The database name is referenced by package.json db:init / db:init:remote.
+database_name = "vaultwarden-db"
+# Output of `npx wrangler d1 create vaultwarden-db`.
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+[[r2_buckets]]
+binding = "R2"
+bucket_name = "vaultwarden-storage"
+
+[[kv_namespaces]]
+binding = "KV"
+# Output of `npx wrangler kv namespace create KV`.
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+[[durable_objects.bindings]]
+name = "NOTIFICATIONS"
+class_name = "NotificationDO"
+
+# The Durable Objects only use WebSocket hibernation and the key-value storage
+# API, both available on SQLite-backed objects. They must be SQLite-backed:
+# the free plan does not offer KV-backed Durable Objects.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["NotificationDO"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["AnonymousNotificationDO"]
+
+[triggers]
+crons = ["0 * * * *", "0 0 * * *"]
+
+# The QUEUE binding is declared in src/env.ts and by the producer below, but
+# nothing in the Worker sends to it and there is no `queue()` handler, so no
+# consumer is configured: a consumer without a handler would only accumulate
+# undelivered messages. Add one when the first background job needs it.
+[[queues.producers]]
+binding = "QUEUE"
+queue = "async-tasks"

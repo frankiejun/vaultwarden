@@ -12,6 +12,10 @@ web-vault/
 # Test bundle produced by npm test
 .test-build/
 
+# Local Wrangler deployment config (account IDs, domains, mail sender);
+# copy wrangler.toml.sample and fill in your own values.
+wrangler.toml
+
 # Local secrets for wrangler dev (never commit)
 .dev.vars
 .dev.vars.*
